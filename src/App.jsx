@@ -25,13 +25,15 @@ import {
   Play,
   Gift,
   Layers,
-  Award
+  Award,
+  Laptop,
+  ZoomIn
 } from 'lucide-react';
 
 // ============================================================================
 // 1. ملف الإعدادات والمحتوى المركزي (قابلة للتعديل بسهولة دون المساس بالكود)
 // ============================================================================
-export const APP_DEMO_VIDEO_URL = ""; // ضع رابط الفيديو المباشر هنا (مثال: "https://example.com/demo.mp4")
+export const APP_DEMO_VIDEO_URL = `/images/vid.mp4`; // ضع الفيديو داخل public/images/vid.mp4
 
 export const MEDIA_ASSETS = {
   // شاب وفتاة يحملان أكياس تسوق بإضاءة استوديو دافئة وأنيقة
@@ -858,40 +860,50 @@ const Slide4Solutions = () => {
 };
 
 // الشريحة 5: عرض التطبيق (حركة Zoom In سينمائية للهاتف + مكان الفيديو المخصص)
-// 1. تأكد من إضافة هذه المتغيرات والأيقونات في أعلى الملف إذا لم تكن موجودة:
+// 1. تأكد من إضافة هذه المتغيرات والأيقونات في أعلى الملف إذا لم تكن موجودة
+// تأكد من وجود هذه الاستيرادات في أعلى ملف App.jsx:
+// import React, { useState, useRef, useEffect } from 'react';
+// import { motion } from 'framer-motion';
 // import { Laptop, Minimize2, Play, ZoomIn } from 'lucide-react';
 
 export function Slide5AppShowcase({ isActive }) {
   const [isZoomed, setIsZoomed] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const videoRef = useRef(null);
 
-  // إعادة ضبط حالة التكبير عند مغادرة الشريحة
+  // تشغيل الفيديو عند فتح الشريحة وإيقافه عند مغادرتها
   useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
     if (!isActive) {
       setIsZoomed(false);
-      if (videoRef.current) videoRef.current.pause();
-    } else {
-      if (videoRef.current) {
-        videoRef.current.play().catch(() => {
-          // التعامل مع سياسة التشغيل التلقائي للمتصفح
-        });
-      }
+      video.pause();
+      return;
+    }
+
+    video.muted = true;
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((error) => {
+        console.log("تعذر التشغيل التلقائي للفيديو:", error);
+      });
     }
   }, [isActive]);
 
   const handleZoomToggle = () => {
-    setIsZoomed(!isZoomed);
+    setIsZoomed((current) => !current);
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-between p-12 md:p-16 z-10 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col justify-between p-8 md:p-12 lg:p-16 z-10 overflow-hidden">
       {/* العناوين والترويسة */}
-      <div className="text-right">
+      <div className="text-right relative z-10">
         <motion.span
           initial={{ opacity: 0, y: -10 }}
           animate={isActive ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6 }}
-          className="text-amber-600 font-bold tracking-wider text-sm md:text-base bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100 inline-block mb-3"
+          className="text-amber-600 font-bold tracking-wider text-xs md:text-sm bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100 inline-block mb-3"
         >
           تجربة حية وتفاعلية
         </motion.span>
@@ -899,144 +911,138 @@ export function Slide5AppShowcase({ isActive }) {
           initial={{ opacity: 0, x: 30 }}
           animate={isActive ? { opacity: 1, x: 0 } : {}}
           transition={{ duration: 0.8, delay: 0.1 }}
-          className="text-3xl md:text-5xl font-black text-[#4A1E1A] leading-tight flex items-center gap-3 justify-end"
+          className="text-2xl md:text-4xl lg:text-5xl font-black text-[#4A1E1A] leading-tight flex items-center gap-3 justify-end"
         >
           <span>اكتشف تطبيق اتنور</span>
-          <Laptop className="w-8 h-8 md:w-12 md:h-12 text-[#8A3A32]" />
+          <Laptop className="w-6 h-6 md:w-10 md:h-10 lg:w-12 lg:h-12 text-[#8A3A32]" />
         </motion.h2>
       </div>
 
-      {/* المحتوى الرئيسي للابتوب */}
-      <div className="flex-1 flex flex-col lg:flex-row-reverse items-center justify-center gap-12 max-h-[60vh] mt-4 relative">
-        
-        {/* الجانب الأيمن: الفتاة وهي تشير إلى اللابتوب وتتفاعل معه */}
+      {/* المحتوى الرئيسي: شخصية بجانب لابتوب يعرض الفيديو */}
+      <div className="flex-1 flex flex-col lg:flex-row-reverse items-center justify-center gap-6 lg:gap-12 max-h-[60vh] mt-4 relative">
         <motion.div
           initial={{ opacity: 0, x: 50, scale: 0.95 }}
-          animate={isActive && !isZoomed ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: 100, scale: 0.9 }}
+          animate={isActive && !isZoomed
+            ? { opacity: 1, x: 0, scale: 1 }
+            : { opacity: 0, x: 100, scale: 0.9 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="w-1/3 max-w-[280px] hidden lg:flex flex-col items-center justify-center pointer-events-none"
         >
           <div className="relative group">
-            {/* إضاءة خلفية ناعمة للشخصية */}
-            <div className="absolute -inset-4 bg-gradient-to-tr from-amber-200/40 to-rose-200/40 rounded-full blur-3xl opacity-75 group-hover:opacity-100 transition duration-1000"></div>
+            <div className="absolute -inset-4 bg-gradient-to-tr from-amber-200/40 to-rose-200/40 rounded-full blur-3xl opacity-75 group-hover:opacity-100 transition duration-1000" />
             <img
               src={MEDIA_ASSETS.protagonistWithPhone}
               alt="شخصية تتفاعل مع اللابتوب"
               className="w-full h-auto max-h-[45vh] object-contain relative drop-shadow-2xl rounded-2xl"
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
+              onError={(e) => { e.currentTarget.style.opacity = 0; }}
             />
           </div>
         </motion.div>
 
-        {/* الجانب الأيسر / المنتصف: اللابتوب ثلاثي الأبعاد التفاعلي */}
+        {/* إطار اللابتوب؛ يتحول إلى مشغل كبير يغطي مساحة الشريحة عند التكبير */}
         <motion.div
           layout
           transition={{ type: "spring", stiffness: 80, damping: 18 }}
-          className={`relative z-20 flex flex-col items-center justify-center ${
-            isZoomed 
-              ? "fixed inset-0 bg-[#0c0a0b]/95 z-50 p-4 md:p-8 flex items-center justify-center" 
-              : "w-full lg:w-2/3 max-w-[750px] aspect-[16/10] px-4"
-          }`}
+          className={isZoomed
+            ? "fixed inset-0 z-[100] w-screen h-screen bg-black p-0 flex items-center justify-center"
+            : "relative z-20 w-full lg:w-2/3 max-w-[750px] aspect-[16/10] px-4 flex flex-col items-center justify-center"}
         >
-          {/* خلفية توهج خفيفة (تختفي عند ملء الشاشة الكاملة) */}
           {!isZoomed && (
             <div className="absolute -inset-10 bg-gradient-to-tr from-rose-100/30 to-amber-100/20 rounded-xl blur-3xl -z-10 pointer-events-none" />
           )}
 
-          {/* هيكل اللابتوب ثلاثي الأبعاد و الشاشة الفيدوية */}
-          <div 
-            className={`relative transition-all duration-500 ease-out ${
-              isZoomed 
-                ? "w-full max-w-[95vw] h-full max-h-[85vh] aspect-[16/9] md:aspect-[16/10]" 
-                : "w-full aspect-[16/10] hover:scale-[1.02]"
-            }`}
+          <div className={isZoomed
+            ? "relative w-full h-full"
+            : "relative w-full aspect-[16/10] hover:scale-[1.01] transition-transform duration-500"}
           >
-            {/* الشاشة العلوية والـ Bezel (إطار الشاشة) */}
-            <div className="relative w-full h-[90%] bg-[#080708] rounded-t-2xl border-4 border-[#3a3538] shadow-[0_0_40px_rgba(0,0,0,0.6)] overflow-hidden flex items-center justify-center">
-              
-              {/* كاميرا اللابتوب الصغيرة جداً في الأعلى */}
-              <div className="absolute top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-[#151515] rounded-full border border-gray-800 z-30 flex items-center justify-center">
-                <div className="w-0.5 h-0.5 bg-blue-950 rounded-full"></div>
-              </div>
+            {/* شاشة اللابتوب */}
+            <div className={isZoomed
+              ? "relative w-full h-full bg-black overflow-hidden rounded-none border-0 shadow-none"
+              : "relative w-full h-[90%] bg-[#080708] rounded-t-2xl border-4 border-[#3a3538] shadow-[0_0_40px_rgba(0,0,0,0.6)] overflow-hidden flex items-center justify-center"}
+            >
+              {!isZoomed && (
+                <div className="absolute top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-[#151515] rounded-full border border-gray-800 z-30" />
+              )}
 
-              {/* مشغل الفيديو الداخلي */}
-              <div className="relative w-full h-full bg-[#161315] flex items-center justify-center">
-                {APP_DEMO_VIDEO_URL ? (
+              <div className="relative w-full h-full bg-[#080708] flex items-center justify-center">
+                {!videoError ? (
                   <video
                     ref={videoRef}
                     src={APP_DEMO_VIDEO_URL}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full bg-black object-cover"
                     loop
                     muted
+                    autoPlay
+                    controls
                     playsInline
+                    preload="auto"
+                    onError={() => {
+                      console.log("تعذر تحميل الفيديو، تحقق من مسار الملف");
+                      setVideoError(true);
+                    }}
                   />
                 ) : (
-                  // Placeholder في حال عدم وجود فيديو متاح
-                  <div className="w-full h-full bg-gradient-to-br from-[#1d1a1c] to-[#120f11] flex flex-col items-center justify-center gap-4 text-center p-6 select-none">
-                    <div className="w-16 h-16 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400 border border-rose-500/20 animate-pulse">
-                      <Play className="w-8 h-8 fill-current" />
+                  <div className="w-full h-full min-h-[220px] bg-gradient-to-br from-[#1d1a1c] to-[#120f11] flex flex-col items-center justify-center gap-4 text-center p-6 select-none">
+                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400 border border-rose-500/20">
+                      <Play className="w-6 h-6 md:w-8 md:h-8 fill-current" />
                     </div>
                     <div>
-                      <p className="text-white font-bold text-lg mb-1">عرض تقديمي لتطبيق اتنور</p>
-                      <p className="text-gray-400 text-xs md:text-sm">انقر للتكبير والتفاعل الكامل مع الفيديو</p>
+                      <p className="text-white font-bold text-base md:text-lg mb-1">تعذر تحميل فيديو التطبيق</p>
+                      <p className="text-gray-400 text-xs md:text-sm">تأكد من وجود الملف public/images/vid.mp4</p>
                     </div>
                   </div>
                 )}
 
-                {/* تظليل الزجاج والانعكاس ثلاثي الأبعاد على الشاشة */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent pointer-events-none mix-blend-overlay z-10"></div>
+                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent pointer-events-none mix-blend-overlay z-10" />
 
-                {/* الأزرار العائمة للتحكم التفاعلي للتكبير */}
                 <button
+                  type="button"
                   onClick={handleZoomToggle}
-                  className="absolute bottom-4 left-4 z-30 p-2.5 rounded-xl bg-black/80 hover:bg-[#8A3A32] text-white backdrop-blur-md transition-all border border-white/10 hover:border-[#A64A3F] flex items-center gap-2 shadow-lg group pointer-events-auto"
+                  aria-label={isZoomed ? "إنهاء تكبير الفيديو" : "تكبير الفيديو"}
+                  className={`absolute ${isZoomed ? "bottom-5 left-5 md:bottom-8 md:left-8" : "bottom-4 left-4"} z-30 p-2 md:p-2.5 rounded-xl bg-black/80 hover:bg-[#8A3A32] text-white backdrop-blur-md transition-all border border-white/10 hover:border-[#A64A3F] flex items-center gap-2 shadow-lg group cursor-pointer`}
                 >
                   {isZoomed ? (
                     <>
                       <Minimize2 className="w-4 h-4 md:w-5 md:h-5" />
-                      <span className="text-xs font-semibold hidden md:inline">إنهاء التكبير</span>
+                      <span className="text-xs font-semibold">العودة إلى اللابتوب</span>
                     </>
                   ) : (
                     <>
                       <ZoomIn className="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" />
-                      <span className="text-xs font-semibold">انقر للتكبير وملء الشاشة</span>
+                      <span className="text-xs font-semibold">تكبير الفيديو</span>
                     </>
                   )}
                 </button>
               </div>
             </div>
 
-            {/* قاعدة اللابتوب السفلية والمفصلة (The Keyboard Base) */}
+            {/* قاعدة اللابتوب تظهر فقط قبل تكبير الفيديو */}
             {!isZoomed && (
               <div className="relative w-[106%] -left-[3%] h-[10%] bg-gradient-to-b from-[#2a2628] via-[#3a3538] to-[#1e1a1c] rounded-b-xl border-t border-[#4e484b] shadow-[0_15px_30px_rgba(0,0,0,0.5)] flex items-center justify-center">
-                {/* مفصلة الشاشة */}
-                <div className="absolute -top-[1px] left-1/2 -translate-x-1/2 w-1/4 h-[4px] bg-[#1a1718] rounded-b"></div>
-                {/* تجويف فتح وإغلاق اللابتوب */}
-                <div className="w-16 h-1.5 bg-[#151314] rounded-b-md"></div>
-                {/* إنعكاس المعدن في الأسفل */}
-                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 rounded-b-xl"></div>
+                <div className="absolute -top-[1px] left-1/2 -translate-x-1/2 w-1/4 h-[4px] bg-[#1a1718] rounded-b" />
+                <div className="w-12 md:w-16 h-1 md:h-1.5 bg-[#151314] rounded-b-md" />
+                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 rounded-b-xl" />
               </div>
             )}
           </div>
         </motion.div>
       </div>
 
-      {/* الجزء السفلي: الملاحظات والإرشادات */}
-      <div className="text-right mt-4 relative z-10">
+      {/* الملاحظات أسفل الشريحة */}
+      <div className="text-right mt-2 md:mt-4 relative z-10">
         <motion.p
           initial={{ opacity: 0 }}
-          animate={isActive ? { opacity: 0.7 } : {}}
+          animate={isActive && !isZoomed ? { opacity: 0.7 } : { opacity: 0 }}
           transition={{ delay: 0.4 }}
-          className="text-xs md:text-sm text-[#5C4D4A] font-medium max-w-xl ml-auto"
+          className="text-[10px] md:text-xs lg:text-sm text-[#5C4D4A] font-medium max-w-xl ml-auto"
         >
-          * انقر على شاشة اللابتوب أو زر التكبير لعرض التجربة بملء الشاشة، حيث يتيح للجنة التحكيم والمستثمرين الاستمتاع بكافة مزايا التطبيق بأعلى جودة سينمائية.
+          * اضغط على زر تكبير الفيديو لعرض تجربة التطبيق بحجم كبير، ثم اضغط «العودة إلى اللابتوب» للرجوع إلى العرض.
         </motion.p>
       </div>
     </div>
   );
 }
+
 
 // الشريحة 6: الباقات والخطط
 const Slide6Pricing = () => {
@@ -1381,7 +1387,7 @@ export default function App() {
       case 3:
         return <Slide4Solutions key="slide-4" />;
       case 4:
-        return <Slide5AppShowcase key="slide-5" />;
+        return <Slide5AppShowcase key="slide-5" isActive={currentSlide === 4} />;
       case 5:
         return <Slide6Pricing key="slide-6" />;
       case 6:
